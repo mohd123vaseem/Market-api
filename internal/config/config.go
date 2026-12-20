@@ -15,12 +15,12 @@ func MustLoad() *Config {
 
 	godotenv.Load()
 
-	port := os.Getenv("Port")
+	port := os.Getenv("PORT")
 	if port == "" {
 		panic("Port is not set in environment variables")
 	}
 
-	env := os.Getenv("Env")
+	env := os.Getenv("ENV")
 	if env == "" {
 		panic("Env is not set in environment variables")
 	}
