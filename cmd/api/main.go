@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"github.com/mohd123vaseem/Market-api/internal/config"
+	"github.com/mohd123vaseem/Market-api/internal/handlers"
 )
 
 func main() {
@@ -14,12 +15,7 @@ func main() {
 
 	mux := http.NewServeMux()
 
-	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, r *http.Request) {
-		w.Header().Set("Content-Type", "application/json") // order matters, set header before writing status code and response body
-		w.WriteHeader(http.StatusOK)                       // bcoz WriteHeader flushes headers ,that is why we set header before writing status code
-
-		w.Write([]byte(`{"status": "server is healthy"}`))
-	})
+	mux.HandleFunc("GET /healthz", handlers.Health)// give the handler function reference, mux runs it later
 
 	srv := http.Server{ // Server configuration
 		Addr:         ":" + cfg.Port,
