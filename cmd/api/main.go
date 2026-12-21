@@ -1,21 +1,29 @@
 package main
 
 import (
+	"fmt"
 	"log"
 	"net/http"
 	"time"
 
 	"github.com/mohd123vaseem/Market-api/internal/config"
+	"github.com/mohd123vaseem/Market-api/internal/db"
 	"github.com/mohd123vaseem/Market-api/internal/handlers"
 )
 
 func main() {
 
 	cfg := config.MustLoad()
+	_, err := db.Connect(cfg.DatabaseUrl)
+	if err != nil {
+		log.Fatalf("Failed to connect to database: %v", err)
+	}
+	fmt.Println("Connected to database successfully")
+	fmt.Printf("Starting server...")
 
 	mux := http.NewServeMux()
 
-	mux.HandleFunc("GET /healthz", handlers.Health)// give the handler function reference, mux runs it later
+	mux.HandleFunc("GET /healthz", handlers.Health) // give the handler function reference, mux runs it later
 
 	srv := http.Server{ // Server configuration
 		Addr:         ":" + cfg.Port,
@@ -25,9 +33,9 @@ func main() {
 		IdleTimeout:  60 * time.Second,
 	}
 
-	err := srv.ListenAndServe()
+	err_srv := srv.ListenAndServe()
 
-	if err != nil {
-		log.Fatalf("Server failed : %v", err)
+	if err_srv != nil {
+		log.Fatalf("Server failed : %v", err_srv)
 	}
 }
