@@ -25,7 +25,7 @@ func NewListingHandler(db *sql.DB) *ListingHandler { //
 	return &ListingHandler{db: db}
 }
 
-func (lh *ListingHandler) GetListings(w http.ResponseWriter, r *http.Request) {
+func (lh *ListingHandler) List(w http.ResponseWriter, r *http.Request) {
 
 	rows, err := lh.db.Query(
 		`SELECT Id, title, description, price, city, created_at 
@@ -64,7 +64,7 @@ func (lh *ListingHandler) GetListings(w http.ResponseWriter, r *http.Request) {
 
 }
 
-func (lh *ListingHandler) DeleteListing(w http.ResponseWriter, r *http.Request) {
+func (lh *ListingHandler) Delete(w http.ResponseWriter, r *http.Request) {
 	// Implementation for deleting a listing
 	id := r.PathValue("id") // Get the listing ID from the path parameters
 
