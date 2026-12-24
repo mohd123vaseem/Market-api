@@ -14,7 +14,7 @@ import (
 func main() {
 
 	cfg := config.MustLoad()
-	_, err := db.Connect(cfg.DatabaseUrl)
+	db, err := db.Connect(cfg.DatabaseUrl)
 	if err != nil {
 		log.Fatalf("Failed to connect to database: %v", err)
 	}
@@ -23,7 +23,8 @@ func main() {
 
 	mux := http.NewServeMux()
 
-	mux.HandleFunc("GET /healthz", handlers.Health) // give the handler function reference, mux runs it later
+	mux.HandleFunc("GET /healthz", handlers.Health) // returns the handler function reference, mux runs it later
+	mux.HandleFunc("GET /listings", handlers.ListListings(db))// ListListings returns the handler function reference, mux runs it later
 
 	srv := http.Server{ // Server configuration
 		Addr:         ":" + cfg.Port,

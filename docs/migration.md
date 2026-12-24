@@ -92,4 +92,59 @@ Without these imports, `migrate.New` would fail with an "unknown driver" error f
 
 **For our project:** our files are in a local folder, so we use `_ "github.com/golang-migrate/migrate/v4/source/file"` instead of the github part, and `"file://migrations"` as the source address.
 
+## How do `m.Up()` and `m.Steps()` know which files to run?
+
+We connected them in `migrate.New`. When we created `m`, we gave it two things:
+
+```go
+m, err := migrate.New(
+	"file://migrations", // 1. where the .sql files are
+	cfg.DatabaseUrl,     // 2. which database
+)
+```
+
+`m` remembers both. So `m.Up()` and `m.Steps()` need no arguments: they already know the folder and the database.
+
+### How it picks the right files
+
+It goes by the file names:
+
+```
+000001_create_listings_table.up.sql
+│      │                     │
+│      │                     └ up = apply, down = undo
+│      └ just a name for us
+└ version number: decides the order
+```
+
+### How it knows what's already done
+
+The first time it runs, golang-migrate creates a small table in our database called `schema_migrations`. It stores the version number our database is at.
+
+Think of a bookmark: the files are the pages, `schema_migrations` is the bookmark, and `Up` reads from the bookmark to the end of the book.
+
+### What each function does
+
+**`m.Up()`:**
+1. It reads `schema_migrations`: say the database is at version 1.
+2. It looks in the folder for `.up.sql` files with a higher number.
+3. It runs them in order (2, then 3, and so on) and saves the new version.
+
+If there are none, it returns `no change`.
+
+**`m.Steps(n)`:** the same thing, but only `n` steps:
+- `m.Steps(2)` runs the next 2 `.up.sql` files.
+- `m.Steps(-1)` runs the `.down.sql` file for the current version, undoing only the last migration.
+
+**`m.Down()`:** runs every `.down.sql` file, from the newest back to the oldest, back to an empty database.
+
+| Function | What it runs |
+|---|---|
+| `m.Up()` | All new `.up.sql` files |
+| `m.Steps(2)` | The next 2 `.up.sql` files |
+| `m.Steps(-1)` | Only the last `.down.sql` file |
+| `m.Down()` | All `.down.sql` files: undoes everything |
+
+> **Important:** never edit a migration file after it has run. golang-migrate only checks the version number, so it won't notice the change. For a new change, add a new file like `000002_...`.
+
 See also: [Database Connection Pool](database-connection-pool.md).

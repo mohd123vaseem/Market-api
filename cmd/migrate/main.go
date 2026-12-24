@@ -34,7 +34,7 @@ func main() {
 		}
 	case "down":
 		log.Println("Rolling back migrations down...")
-		if err := m.Down(); err != nil {
+		if err := m.Steps(-1); err != nil {
 			log.Fatal(err)
 		}
 	default:
