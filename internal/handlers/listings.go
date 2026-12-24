@@ -8,7 +8,7 @@ import (
 	"net/http"
 )
 
-type listing struct { //private stuct to hold the listing data
+type listing struct { //Constructor pattern ,private stuct to hold the listing data
 	ID          string `json:"id"`
 	Title       string `json:"title"`
 	Description string `json:"description"`
