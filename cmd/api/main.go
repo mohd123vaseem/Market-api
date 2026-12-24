@@ -24,7 +24,9 @@ func main() {
 	mux := http.NewServeMux()
 
 	mux.HandleFunc("GET /healthz", handlers.Health) // returns the handler function reference, mux runs it later
-	mux.HandleFunc("GET /listings", handlers.ListListings(db))// ListListings returns the handler function reference, mux runs it later
+	lh := handlers.NewListingHandler(db)
+	mux.HandleFunc("GET /listings", lh.GetListings)// returns the handler function reference, mux runs it later
+    mux.HandleFunc("DELETE /listings/{id}",lh.DeleteListing) // DeleteListing returns the handler function reference, mux runs it later
 
 	srv := http.Server{ // Server configuration
 		Addr:         ":" + cfg.Port,

@@ -63,6 +63,14 @@ The inner function **remembers** the `db` from the outer one, so it can use it o
 
 Think of a factory: at startup, we order a waiter (`ListListings(db)`) and hand them the keys to the storeroom (`db`). The factory's job is done. The waiter then serves every customer using those keys.
 
+## Refactor: handlers as struct methods
+
+Instead of one closure per handler, we put `db` in a struct **once** and make each handler a method: `listingHandler := handlers.NewListingHandler(db)`, then `mux.HandleFunc("GET /listings", listingHandler.GetListings)`.
+
+- **No repeating `db`:** every method reads it as `lh.db`, instead of passing `db` to each handler in `main.go`.
+- **Easy to add dependencies:** a logger or cache is one new struct field, not a change to every handler.
+- **Organized and testable:** all listing handlers live on `ListingHandler`, are plain functions again, and can be tested with `NewListingHandler(testDB)`.
+
 ## Why don't handlers have a return type?
 
 Because a handler **doesn't return the data**. It **writes** it to `w`, and that's how it reaches the client.
