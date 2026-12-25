@@ -26,7 +26,7 @@ func Connect(databaseURL string) (*sql.DB, error) {
 
 	if err := db.PingContext(ctx); err != nil { // PingContext establishes a connection to the database and verifies that it's alive
 		db.Close() // close the pool if ping fails
-		return nil, fmt.Errorf("failed to ping database: %w", err)
+		return nil, fmt.Errorf("failed to ping/connect to database: %w", err)
 	}
 
 	return db, nil

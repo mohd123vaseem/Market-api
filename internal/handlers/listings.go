@@ -26,8 +26,10 @@ func NewListingHandler(db *sql.DB) *ListingHandler { //
 }
 
 func (lh *ListingHandler) List(w http.ResponseWriter, r *http.Request) {
-
-	rows, err := lh.db.Query(
+    
+	//request scoped context
+	ctx := r.Context()
+	rows, err := lh.db.QueryContext(ctx,//now when client disconnects, the query will be canceled and resources freed up
 		`SELECT Id, title, description, price, city, created_at 
 		     FROM listings 
 		     ORDER BY created_at DESC 
@@ -66,6 +68,10 @@ func (lh *ListingHandler) List(w http.ResponseWriter, r *http.Request) {
 
 func (lh *ListingHandler) Delete(w http.ResponseWriter, r *http.Request) {
 	// Implementation for deleting a listing
+
+	//request scoped context
+	ctx := r.Context()
+	
 	id := r.PathValue("id") // Get the listing ID from the path parameters
 
 	if _, err := uuid.Parse(id); err != nil {
@@ -73,7 +79,7 @@ func (lh *ListingHandler) Delete(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	result, err := lh.db.Exec(`DELETE FROM listings WHERE id = $1`, id)
+	result, err := lh.db.ExecContext(ctx, `DELETE FROM listings WHERE id = $1`, id)
 	if err != nil {
 		log.Printf("Error deleting listing: %v", err)
 		http.Error(w, "internal server error", http.StatusInternalServerError)
