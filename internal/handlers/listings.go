@@ -3,9 +3,11 @@ package handlers
 import (
 	"database/sql"
 	"encoding/json"
-	"github.com/google/uuid"
 	"log"
+	"log/slog"
 	"net/http"
+
+	"github.com/google/uuid"
 )
 
 type listing struct { //Constructor pattern ,private stuct to hold the listing data
@@ -26,10 +28,10 @@ func NewListingHandler(db *sql.DB) *ListingHandler { //
 }
 
 func (lh *ListingHandler) List(w http.ResponseWriter, r *http.Request) {
-    
+
 	//request scoped context
 	ctx := r.Context()
-	rows, err := lh.db.QueryContext(ctx,//now when client disconnects, the query will be canceled and resources freed up
+	rows, err := lh.db.QueryContext(ctx, //now when client disconnects, the query will be canceled and resources freed up
 		`SELECT Id, title, description, price, city, created_at 
 		     FROM listings 
 		     ORDER BY created_at DESC 
@@ -71,7 +73,7 @@ func (lh *ListingHandler) Delete(w http.ResponseWriter, r *http.Request) {
 
 	//request scoped context
 	ctx := r.Context()
-	
+
 	id := r.PathValue("id") // Get the listing ID from the path parameters
 
 	if _, err := uuid.Parse(id); err != nil {
@@ -79,9 +81,10 @@ func (lh *ListingHandler) Delete(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	result, err := lh.db.ExecContext(ctx, `DELETE FROM listings WHERE id = $1`, id)
+	result, err := lh.db.ExecContext(ctx, `DELETE FROM listing WHERE id = $1`, id)
 	if err != nil {
-		log.Printf("Error deleting listing: %v", err)
+		// log.Printf("Error deleting listing: %v", err)
+		slog.Error("delete failed,", "listing_id", id, "error", err)
 		http.Error(w, "internal server error", http.StatusInternalServerError)
 		return
 	}
