@@ -3,7 +3,6 @@ package handlers
 import (
 	"database/sql"
 	"encoding/json"
-	"log"
 	"log/slog"
 	"net/http"
 
@@ -21,10 +20,11 @@ type listing struct { //Constructor pattern ,private stuct to hold the listing d
 
 type ListingHandler struct { // holds the dependencies shared by all listing handlers, so main passes db once
 	db *sql.DB
+	logger *slog.Logger
 }
 
-func NewListingHandler(db *sql.DB) *ListingHandler { //
-	return &ListingHandler{db: db}
+func NewListingHandler(db *sql.DB, logger *slog.Logger) *ListingHandler { //
+	return &ListingHandler{db: db, logger: logger}
 }
 
 func (lh *ListingHandler) List(w http.ResponseWriter, r *http.Request) {
@@ -37,7 +37,7 @@ func (lh *ListingHandler) List(w http.ResponseWriter, r *http.Request) {
 		     ORDER BY created_at DESC 
 		     LIMIT 100`)
 	if err != nil {
-		log.Printf("Error querying listings: %v", err)
+		lh.logger.Error("error querying listings:", "error", err)
 		http.Error(w, "internal server error", http.StatusInternalServerError)
 		return
 	}
@@ -49,7 +49,7 @@ func (lh *ListingHandler) List(w http.ResponseWriter, r *http.Request) {
 		l := listing{}
 		err_scan := rows.Scan(&l.ID, &l.Title, &l.Description, &l.Price, &l.City, &l.CreatedAt)
 		if err_scan != nil {
-			log.Printf("Error scanning listing row: %v", err_scan)
+			lh.logger.Error("error scanning listing row:", "error", err_scan)
 			http.Error(w, "internal server error", http.StatusInternalServerError)
 			return
 		}
@@ -57,7 +57,7 @@ func (lh *ListingHandler) List(w http.ResponseWriter, r *http.Request) {
 	}
 
 	if err := rows.Err(); err != nil { // after the loop: did it stop early because of an error?
-		log.Printf("Error reading listing rows: %v", err)
+		lh.logger.Error("error iterating over listing rows:", "error", err)
 		http.Error(w, "internal server error", http.StatusInternalServerError)
 		return
 	}
@@ -81,21 +81,22 @@ func (lh *ListingHandler) Delete(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	result, err := lh.db.ExecContext(ctx, `DELETE FROM listing WHERE id = $1`, id)
+	result, err := lh.db.ExecContext(ctx, `DELETE FROM listings WHERE id = $1`, id)
 	if err != nil {
 		// log.Printf("Error deleting listing: %v", err)
-		slog.Error("delete failed,", "listing_id", id, "error", err)
+		lh.logger.Error("delete failed,", "listing_id", id, "error", err)
 		http.Error(w, "internal server error", http.StatusInternalServerError)
 		return
 	}
 
 	n, err := result.RowsAffected()
 	if err != nil {
-		log.Printf("Error checking deleted rows: %v", err)
+		lh.logger.Error("error checking deleted rows:", "listing_id", id, "error", err)
 		http.Error(w, "internal server error", http.StatusInternalServerError)
 		return
 	}
 	if n == 0 {
+		lh.logger.Info("listing not found", "listing_id", id)
 		http.Error(w, "listing not found", http.StatusNotFound)
 		return
 	}

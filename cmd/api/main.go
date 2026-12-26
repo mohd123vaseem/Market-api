@@ -30,10 +30,10 @@ func main() {
 	fmt.Println("Connected to database successfully")
 	fmt.Printf("Starting server...")
 
+	lh := handlers.NewListingHandler(db,logger)               //dependency injection, passing db to the handler constructor
+	
 	mux := http.NewServeMux()
-
 	mux.HandleFunc("GET /healthz", handlers.Health)    // returns the handler function reference, mux runs it later
-	lh := handlers.NewListingHandler(db)               //dependency injection, passing db to the handler constructor
 	mux.HandleFunc("GET /listings", lh.List)           // returns the handler function reference, mux runs it later
 	mux.HandleFunc("DELETE /listings/{id}", lh.Delete) // DeleteListing returns the handler function reference, mux runs it later
 
